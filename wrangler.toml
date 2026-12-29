@@ -1,0 +1,8 @@
+name = "gunsin-creativa"
+compatibility_date = "2026-12-29"
+pages_build_output_dir = "."
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gunsin-db"
+database_id = "6e27cd62-b479-4f35-ad7a-db11684d8d99"
