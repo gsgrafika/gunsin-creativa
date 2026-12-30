@@ -1,0 +1,57 @@
+// functions/api/products.js
+export async function onRequestGet(context) {
+  const { request, env } = context;
+
+  try {
+    const url = new URL(request.url);
+    const type = url.searchParams.get("type");       // 'service' | 'instant'
+    const category = url.searchParams.get("category");
+    const id = url.searchParams.get("id");
+
+    let sql = `SELECT
+         id, name, category, price, strike_price,
+         product_type, duration_text, description,
+         is_featured, sort_order
+       FROM products
+       WHERE active = 1`;
+    const binds = [];
+
+    if (id) {
+      sql += ` AND id = ?`;
+      binds.push(id);
+    }
+    if (type) {
+      sql += ` AND product_type = ?`;
+      binds.push(type);
+    }
+    if (category) {
+      sql += ` AND category = ?`;
+      binds.push(category);
+    }
+
+    sql += ` ORDER BY sort_order ASC, name ASC`;
+
+    const stmt = env.DB.prepare(sql);
+    const { results } = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
+
+    return jsonResponse({
+      count: (results || []).length,
+      products: results || []
+    });
+  } catch (err) {
+    return jsonResponse(
+      { error: err.message || "Gagal mengambil daftar produk" },
+      500
+    );
+  }
+}
+
+function jsonResponse(data, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=60"
+    }
+  });
+}

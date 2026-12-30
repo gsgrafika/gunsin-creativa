@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Produk Digital Instan - Gunsin Creativa</title>
+    <link rel="canonical" href="https://www.gunsincreativa.my.id/produk-instan.html">
+    <meta name="description" content="Produk digital instan Gunsin Creativa: template CV, desain, dan file siap pakai yang langsung bisa diunduh setelah pembayaran.">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Stack+Sans+Headline:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="icon" href="assets/img/brand/favicon.ico" sizes="any">
+    <meta name="theme-color" content="#7c3aed">
+
+    <script>
+        (function() {
+            try {
+                const saved = localStorage.getItem('gunsin-theme');
+                const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = saved || (systemDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+
+    <link rel="stylesheet" href="assets/css/reset.css">
+    <link rel="stylesheet" href="assets/css/variables.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/pages.css">
+
+    <style>
+        [hidden] { display: none !important; }
+
+        .instant-section {
+            padding: var(--space-2xl) 0 var(--space-3xl);
+            background: var(--gradient-bg);
+            min-height: 75vh;
+        }
+
+        .instant-header {
+            max-width: 760px;
+            margin: 0 auto var(--space-2xl);
+            text-align: center;
+        }
+
+        .instant-eyebrow {
+            display: inline-block;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--accent-secondary);
+            margin-bottom: var(--space-sm);
+        }
+
+        .instant-title {
+            font-family: var(--font-display);
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin-bottom: var(--space-sm);
+            letter-spacing: -0.02em;
+        }
+
+        .instant-subtitle {
+            color: var(--text-secondary);
+            font-size: 0.98rem;
+            line-height: 1.6;
+        }
+
+        .instant-grid {
+            max-width: 980px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--space-lg);
+        }
+
+        .instant-card {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-sm);
+            transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+        }
+
+        .instant-card:hover {
+            border-color: color-mix(in srgb, var(--accent-primary) 45%, var(--border-color));
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .instant-badge {
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            padding: 0.2rem 0.65rem;
+            border-radius: var(--radius-full);
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: color-mix(in srgb, var(--accent-secondary) 15%, transparent);
+            color: var(--accent-secondary);
+            border: 1px solid color-mix(in srgb, var(--accent-secondary) 35%, transparent);
+        }
+
+        .instant-name {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .instant-desc {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.55;
+            margin: 0;
+            flex-grow: 1;
+        }
+
+        .instant-price-row {
+            display: flex;
+            align-items: baseline;
+            gap: var(--space-sm);
+            margin-top: var(--space-sm);
+        }
+
+        .instant-price {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .instant-strike {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-decoration: line-through;
+        }
+
+        .instant-note {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .empty-instant {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: var(--space-2xl);
+            background: var(--bg-elevated);
+            border: 1px dashed var(--border-color);
+            border-radius: var(--radius-xl);
+        }
+
+        @media (max-width: 640px) {
+            .instant-title { font-size: 1.55rem; }
+            .instant-card { padding: var(--space-lg); }
+        }
+    </style>
+</head>
+<body>
+    <header id="site-header"></header>
+
+    <main>
+        <section class="instant-section">
+            <div class="container">
+                <div class="instant-header">
+                    <span class="instant-eyebrow">PRODUK DIGITAL</span>
+                    <h1 class="instant-title">Produk Instan — Langsung Unduh</h1>
+                    <p class="instant-subtitle">
+                        Bayar sekali, file langsung siap diunduh setelah pembayaran terverifikasi.
+                        Riwayat unduhan juga bisa dibuka kembali kapan saja di halaman
+                        <a href="riwayat.html" style="color:var(--accent-secondary);">Riwayat Pesanan</a>.
+                    </p>
+                </div>
+
+                <div class="instant-grid" id="instantGrid">
+                    <p class="loading-instant" style="grid-column:1/-1;text-align:center;color:var(--text-muted);">Memuat produk digital…</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer id="site-footer"></footer>
+
+    <script src="data/site-config.js"></script>
+    <script src="components/header.js" defer></script>
+    <script src="components/footer.js" defer></script>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/main.js" defer></script>
+    <script src="assets/js/checkout.js" defer></script>
+
+    <script>
+    (function () {
+        const grid = document.getElementById('instantGrid');
+
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(Number(num) || 0);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderProducts(products) {
+            if (!products.length) {
+                grid.innerHTML = `
+                    <div class="empty-instant" style="grid-column:1/-1;">
+                        <p>Belum ada produk instan yang aktif saat ini.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = products.map(p => {
+                const name = escapeHtml(p.name);
+                const desc = escapeHtml(p.description || 'Produk digital siap pakai.');
+                const price = formatRupiah(p.price);
+                const strike = p.strike_price && p.strike_price > p.price
+                    ? `<span class="instant-strike">${formatRupiah(p.strike_price)}</span>`
+                    : '';
+                const featured = p.is_featured
+                    ? `<span class="instant-badge">Populer</span>`
+                    : `<span class="instant-badge">Instan</span>`;
+
+                return `
+                    <article class="instant-card">
+                        ${featured}
+                        <h3 class="instant-name">${name}</h3>
+                        <p class="instant-desc">${desc}</p>
+                        <div class="instant-price-row">
+                            <span class="instant-price">${price}</span>
+                            ${strike}
+                        </div>
+                        <div class="instant-note">Akses unduhan instan setelah pembayaran lunas.</div>
+                        <button type="button"
+                                class="btn btn-primary"
+                                style="margin-top: var(--space-md); width: 100%;"
+                                data-checkout-product="${escapeHtml(p.id)}"
+                                data-product-name="${name}"
+                                data-product-price="${price}">
+                            Beli &amp; Unduh Sekarang →
+                        </button>
+                    </article>
+                `;
+            }).join('');
+
+            // Trigger ulang binding tombol universal (jika checkout.js dimuat sebelum render)
+            if (window.__gunsinCheckoutLoaded) {
+                grid.querySelectorAll('[data-checkout-product]').forEach(btn => {
+                    if (btn.dataset.checkoutBound === '1') return;
+                    btn.dataset.checkoutBound = '1';
+                    btn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const evt = new CustomEvent('gunsin:open-checkout', {
+                            detail: {
+                                id: btn.getAttribute('data-checkout-product'),
+                                name: btn.getAttribute('data-product-name'),
+                                price: btn.getAttribute('data-product-price')
+                            }
+                        });
+                        document.dispatchEvent(evt);
+                    });
+                });
+            }
+        }
+
+        async function loadProducts() {
+            try {
+                const res = await fetch('/api/products?type=instant', { cache: 'no-store' });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Gagal memuat produk');
+                renderProducts(data.products || []);
+            } catch (err) {
+                grid.innerHTML = `
+                    <div class="empty-instant" style="grid-column:1/-1;">
+                        <p>Gagal memuat produk digital: ${escapeHtml(err.message)}</p>
+                    </div>
+                `;
+            }
+        }
+
+        loadProducts();
+    })();
+    </script>
+</body>
+</html>

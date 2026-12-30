@@ -6,47 +6,8 @@ export async function onRequestPost(context) {
     const body = await request.json();
     const { item_id, customer_name, customer_email, customer_phone } = body;
 
-    // 1. Katalog harga di sisi server
-    const catalog = {
-      // Promo Artist (Jasa)
-      "promo-artist": { name: "Promo Artist - Landing Page", amount: 75000, product_type: "service" },
-
-      // Pendidikan (Jasa)
-      "edufreez": { name: "Paket EduFreez", amount: 675000, product_type: "service" },
-      "edustarz": { name: "Paket EduStarz", amount: 1125000, product_type: "service" },
-      "eduproz":  { name: "Paket EduProz", amount: 1875000, product_type: "service" },
-      "edubyonz": { name: "Paket EduByonz", amount: 3375000, product_type: "service" },
-
-      // Bisnis (Jasa)
-      "bisfreez": { name: "Paket BisFreez", amount: 675000, product_type: "service" },
-      "bisstarz": { name: "Paket BisStarz", amount: 1125000, product_type: "service" },
-      "bisproz":  { name: "Paket BisProz", amount: 1875000, product_type: "service" },
-      "bisbyonz": { name: "Paket BisByonz", amount: 3375000, product_type: "service" },
-
-      // Pribadi (Jasa)
-      "perfreez": { name: "Paket PerFreez", amount: 375000, product_type: "service" },
-      "perstarz": { name: "Paket PerStarz", amount: 675000, product_type: "service" },
-      "perproz":  { name: "Paket PerProz", amount: 1125000, product_type: "service" },
-      "perbyonz": { name: "Paket PerByonz", amount: 1875000, product_type: "service" },
-
-      // UMKM (Jasa)
-      "umkfreez": { name: "Paket UmkFreez", amount: 450000, product_type: "service" },
-      "umkstarz": { name: "Paket UmkStarz", amount: 750000, product_type: "service" },
-      "umkproz":  { name: "Paket UmkProz", amount: 1350000, product_type: "service" },
-      "umkbyonz": { name: "Paket UmkByonz", amount: 2250000, product_type: "service" },
-
-      // Produk Instan (diambil dari R2 privat)
-      "template-cv": {
-        name: "Template CV PDF Premium",
-        amount: 25000,
-        product_type: "instant",
-        file_key: "products/template-cv.pdf"
-      }
-    };
-
-    const item = catalog[item_id];
-    if (!item) {
-      return jsonResponse({ error: "Layanan tidak ditemukan" }, 400);
+    if (!item_id) {
+      return jsonResponse({ error: "item_id wajib diisi" }, 400);
     }
 
     if (!customer_name || !customer_email || !customer_phone) {
@@ -64,13 +25,27 @@ export async function onRequestPost(context) {
       );
     }
 
+    // 1. Ambil produk dari D1 (server-side, aman dari manipulasi harga)
+    const item = await env.DB.prepare(
+      `SELECT id, name, price, product_type, file_key
+       FROM products
+       WHERE id = ? AND active = 1
+       LIMIT 1`
+    )
+      .bind(item_id)
+      .first();
+
+    if (!item) {
+      return jsonResponse({ error: "Produk tidak ditemukan atau sudah nonaktif" }, 404);
+    }
+
     const orderId = crypto.randomUUID();
     const idempotencyKey = await deriveIdempotencyKey(
       env.IDEMPOTENCY_SECRET,
       orderId
     );
 
-    // 2. Simpan order ke D1 (menyimpan file_key, bukan delivery_url)
+    // 2. Simpan order ke D1
     await env.DB.prepare(
       `INSERT INTO orders (
          id, item_id, amount, status, product_type, progress_stage,
@@ -80,8 +55,8 @@ export async function onRequestPost(context) {
     )
       .bind(
         orderId,
-        item_id,
-        item.amount,
+        item.id,
+        item.price,
         item.product_type || "service",
         customer_name,
         customer_email,
@@ -105,7 +80,7 @@ export async function onRequestPost(context) {
         order_items: [
           {
             name: item.name,
-            price: item.amount,
+            price: item.price,
             quantity: 1
           }
         ],

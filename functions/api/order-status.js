@@ -12,12 +12,14 @@ export async function onRequestGet(context) {
 
     const order = await env.DB.prepare(
       `SELECT
-         id, fintar_payment_id, item_id, amount, status,
-         product_type, progress_stage, file_key,
-         customer_name, customer_email, customer_phone,
-         created_at, paid_at, updated_at
-       FROM orders
-       WHERE fintar_payment_id = ? OR id = ?
+         o.id, o.fintar_payment_id, o.item_id, o.amount, o.status,
+         o.product_type, o.progress_stage, o.file_key,
+         o.customer_name, o.customer_email, o.customer_phone,
+         o.created_at, o.paid_at, o.updated_at,
+         p.name AS item_name
+       FROM orders o
+       LEFT JOIN products p ON p.id = o.item_id
+       WHERE o.fintar_payment_id = ? OR o.id = ?
        LIMIT 1`
     )
       .bind(id, id)
@@ -38,6 +40,7 @@ export async function onRequestGet(context) {
       order_id: order.id,
       fintar_payment_id: order.fintar_payment_id,
       item_id: order.item_id,
+      item_name: order.item_name || order.item_id,
       amount: order.amount,
       status: order.status,
       product_type: order.product_type || "service",

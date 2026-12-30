@@ -1,7 +1,4 @@
 // functions/api/my-orders.js
-// Endpoint: GET /api/my-orders
-// Header: Authorization: Bearer <google_id_token>
-
 const GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const ALLOWED_ISS = new Set([
   "accounts.google.com",
@@ -34,21 +31,20 @@ export async function onRequestGet(context) {
     const email = String(payload.email || "").trim().toLowerCase();
 
     if (!email || payload.email_verified === false) {
-      return jsonResponse(
-        { error: "Email Google belum terverifikasi" },
-        401
-      );
+      return jsonResponse({ error: "Email Google belum terverifikasi" }, 401);
     }
 
     const { results } = await env.DB.prepare(
       `SELECT
-         id, fintar_payment_id, item_id, amount, status,
-         product_type, progress_stage, file_key,
-         customer_name, customer_email, customer_phone,
-         created_at, paid_at, updated_at
-       FROM orders
-       WHERE LOWER(customer_email) = ?
-       ORDER BY created_at DESC
+         o.id, o.fintar_payment_id, o.item_id, o.amount, o.status,
+         o.product_type, o.progress_stage, o.file_key,
+         o.customer_name, o.customer_email, o.customer_phone,
+         o.created_at, o.paid_at, o.updated_at,
+         p.name AS item_name
+       FROM orders o
+       LEFT JOIN products p ON p.id = o.item_id
+       WHERE LOWER(o.customer_email) = ?
+       ORDER BY o.created_at DESC
        LIMIT 50`
     )
       .bind(email)
@@ -67,6 +63,7 @@ export async function onRequestGet(context) {
         order_id: order.id,
         fintar_payment_id: order.fintar_payment_id,
         item_id: order.item_id,
+        item_name: order.item_name || order.item_id, // <-- baris yang tadi bikin bingung
         amount: order.amount,
         status: order.status,
         product_type: order.product_type || "service",
@@ -119,7 +116,6 @@ async function verifyGoogleIdToken(token, expectedAud) {
     throw httpError(401, "Algoritma token tidak didukung");
   }
 
-  // Validasi klaim dasar
   if (!ALLOWED_ISS.has(payload.iss)) {
     throw httpError(401, "Issuer token tidak valid");
   }
@@ -134,14 +130,12 @@ async function verifyGoogleIdToken(token, expectedAud) {
     throw httpError(401, "Token sudah kedaluwarsa");
   }
 
-  // Ambil JWKS Google & cari key berdasarkan kid
   const jwks = await fetchJwks();
   const jwk = (jwks.keys || []).find((k) => k.kid === header.kid);
   if (!jwk) {
     throw httpError(401, "Kunci verifikasi Google tidak ditemukan");
   }
 
-  // Import JWK sebagai public key RSA
   const cryptoKey = await crypto.subtle.importKey(
     "jwk",
     jwk,
@@ -182,7 +176,7 @@ async function fetchJwks() {
     throw httpError(502, "Gagal mengambil kunci publik Google");
   }
   const data = await res.json();
-  jwksCache = { data, exp: now + 60 * 60 * 1000 }; // cache 1 jam
+  jwksCache = { data, exp: now + 60 * 60 * 1000 };
   return data;
 }
 

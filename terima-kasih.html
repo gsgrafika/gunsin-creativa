@@ -929,7 +929,7 @@
         }
 
         function populateInvoiceData(order) {
-            const itemName = ITEM_NAMES[order.item_id] || order.item_id;
+            const itemName = order.item_name || ITEM_NAMES[order.item_id] || order.item_id;
             const progressLabel = PROGRESS_LABELS[order.progress_stage] || order.progress_stage || '-';
             const invNumber = order.fintar_payment_id
                 ? 'INV-' + String(order.fintar_payment_id).replace(/^payreq_/i, '').slice(0, 8).toUpperCase()
