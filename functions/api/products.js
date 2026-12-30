@@ -4,13 +4,15 @@ export async function onRequestGet(context) {
 
   try {
     const url = new URL(request.url);
-    const type = url.searchParams.get("type");       // 'service' | 'instant'
+    const type = url.searchParams.get("type");
     const category = url.searchParams.get("category");
+    const q = (url.searchParams.get("q") || "").trim();
     const id = url.searchParams.get("id");
 
     let sql = `SELECT
          id, name, category, price, strike_price,
          product_type, duration_text, description,
+         long_description, image_url,
          is_featured, sort_order
        FROM products
        WHERE active = 1`;
@@ -28,11 +30,18 @@ export async function onRequestGet(context) {
       sql += ` AND category = ?`;
       binds.push(category);
     }
+    if (q) {
+      sql += ` AND (name LIKE ? OR description LIKE ? OR category LIKE ?)`;
+      const like = `%${q}%`;
+      binds.push(like, like, like);
+    }
 
     sql += ` ORDER BY sort_order ASC, name ASC`;
 
     const stmt = env.DB.prepare(sql);
-    const { results } = binds.length ? await stmt.bind(...binds).all() : await stmt.all();
+    const { results } = binds.length
+      ? await stmt.bind(...binds).all()
+      : await stmt.all();
 
     return jsonResponse({
       count: (results || []).length,
@@ -51,7 +60,7 @@ function jsonResponse(data, status = 200) {
     status,
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=60"
+      "Cache-Control": "public, max-age=30"
     }
   });
 }

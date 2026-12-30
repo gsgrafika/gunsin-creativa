@@ -12,6 +12,7 @@ export async function onRequestGet(context) {
       `SELECT
          id, name, category, price, strike_price,
          product_type, duration_text, description,
+         long_description, image_url,
          file_key, is_featured, active, sort_order,
          created_at, updated_at
        FROM products
@@ -44,6 +45,8 @@ export async function onRequestPost(context) {
       product_type,
       duration_text,
       description,
+      long_description,
+      image_url,
       file_key,
       is_featured,
       active,
@@ -89,9 +92,10 @@ export async function onRequestPost(context) {
       `INSERT INTO products (
          id, name, category, price, strike_price,
          product_type, duration_text, description,
+         long_description, image_url,
          file_key, is_featured, active, sort_order,
          created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        ON CONFLICT(id) DO UPDATE SET
          name = excluded.name,
          category = excluded.category,
@@ -100,6 +104,8 @@ export async function onRequestPost(context) {
          product_type = excluded.product_type,
          duration_text = excluded.duration_text,
          description = excluded.description,
+         long_description = excluded.long_description,
+         image_url = excluded.image_url,
          file_key = excluded.file_key,
          is_featured = excluded.is_featured,
          active = excluded.active,
@@ -115,6 +121,8 @@ export async function onRequestPost(context) {
         pType,
         duration_text ? String(duration_text).trim() : null,
         description ? String(description).trim() : null,
+        long_description ? String(long_description).trim() : null,
+        image_url ? String(image_url).trim() : null,
         file_key ? String(file_key).trim() : null,
         isFeaturedVal,
         activeVal,

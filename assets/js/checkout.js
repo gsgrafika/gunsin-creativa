@@ -391,5 +391,11 @@
         const { id, name, price } = e.detail || {};
         if (id) openModal(id, name, price);
     });
+
+    // Ekspos API global agar bisa dipanggil dari halaman lain (misal detail produk di toko.html)
+    window.GunsinCheckout = {
+        open: openModal,
+        close: closeModal
+    };
     });
 })();
