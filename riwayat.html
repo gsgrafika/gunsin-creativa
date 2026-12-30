@@ -1031,108 +1031,124 @@
         // ============================================================
         // INIT
         // ============================================================
-        async function init() {
-            initGoogleSignIn();
+        async function tryLoadUserOrders() {
+            if (!window.GunsinShop) return false;
+            currentUser = window.GunsinShop.getUser();
+            renderAuthBar();
 
-            // Coba pulihkan sesi Google terakhir (hanya UI; token tetap perlu login ulang untuk keamanan)
-            try {
-                const savedUser = JSON.parse(localStorage.getItem(GOOGLE_SESSION_KEY) || 'null');
-                if (savedUser && savedUser.email) {
-                    // Tampilkan status belum login lagi agar token baru diminta
-                    showSignedOutUI();
-                }
-            } catch (e) {}
-
-            const local = readLocalHistory();
-            if (!local.length) {
-                loadingText.hidden = true;
-                emptyState.hidden = false;
-                clearBtn.hidden = true;
-                return;
+            const cred = window.GunsinShop.getGoogleCredential();
+            if (cred) {
+                syncGoogleOrders(cred);
+                return true;
             }
 
-            ordersCache = local.slice();
-            renderList();
-            loadingText.hidden = true;
-
-            const ids = local
-                .map(x => x.fintar_payment_id || x.order_id)
-                .filter(Boolean);
-
-            const chunkSize = 8;
-            for (let i = 0; i < ids.length; i += chunkSize) {
-                const chunk = ids.slice(i, i + chunkSize);
-                const results = await Promise.all(chunk.map(id => refreshSingleOrder(id)));
-                results.forEach(res => {
-                    if (res) {
-                        const idx = ordersCache.findIndex(x => x.order_id === res.order_id);
-                        if (idx !== -1) ordersCache[idx] = { ...ordersCache[idx], ...res };
+            // Jika user tercatat login tapi token hilang/kedaluwarsa
+            if (currentUser) {
+                loadingText.hidden = true;
+                emptyText.textContent = 'Sesi login perlu diperbarui. Klik tombol di bawah untuk memuat ulang riwayat.';
+                orderList.innerHTML = '';
+                orderList.hidden = true;
+                emptyState.hidden = false;
+                emptyState.querySelector('a').textContent = 'Login Ulang Google';
+                emptyState.querySelector('a').addEventListener('click', (ev) => {
+                    ev.preventDefault();
+                    if (window.GunsinShop) {
+                        window.GunsinShop.openLoginPrompt('Silakan pilih akun Google sekali lagi untuk memuat riwayat pesanan.');
                     }
                 });
+                return true;
             }
 
-            ordersCache.sort((a, b) => {
-                const ta = new Date((a.created_at || '').replace(' ', 'T')).getTime() || 0;
-                const tb = new Date((b.created_at || '').replace(' ', 'T')).getTime() || 0;
-                return tb - ta;
-            });
-
+            // Belum login
+            ordersCache = [];
+            manualTrackedOrder = null;
+            loadingText.hidden = true;
             renderList();
+            return true;
         }
 
-        // Form lacak manual
-        trackForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            trackError.hidden = true;
-            trackError.textContent = '';
+        document.addEventListener('gunsin:shop-ui-ready', () => {
+            tryLoadUserOrders();
+        });
 
-            const val = trackInput.value.trim();
-            if (!val) {
-                trackError.textContent = 'Masukkan Order ID atau ID Pembayaran terlebih dahulu.';
-                trackError.hidden = false;
-                return;
-            }
+        document.addEventListener('gunsin:google-credential', (e) => {
+            const cred = e.detail && e.detail.credential;
+            if (cred) syncGoogleOrders(cred);
+        });
 
-            trackSubmitBtn.disabled = true;
-            trackSubmitBtn.textContent = 'Mencari…';
-
-            try {
-                const data = await fetchOrder(val);
-                upsertLocalHistory(data);
-
-                const idx = ordersCache.findIndex(x => x.order_id === data.order_id);
-                if (idx !== -1) ordersCache[idx] = { ...ordersCache[idx], ...data };
-                else ordersCache.unshift(data);
-
-                googleModeActive = false;
+        document.addEventListener('gunsin:user-updated', (e) => {
+            currentUser = e.detail || null;
+            renderAuthBar();
+            if (currentUser) {
+                const cred = window.GunsinShop ? window.GunsinShop.getGoogleCredential() : null;
+                if (cred) syncGoogleOrders(cred);
+                else tryLoadUserOrders();
+            } else {
+                ordersCache = [];
+                manualTrackedOrder = null;
+                listHeading.textContent = 'Riwayat Pesanan';
                 renderList();
-                trackInput.value = '';
+            }
+        });
 
-                const card = document.querySelector(`.order-card[data-order-id="${data.order_id}"]`);
-                if (card) {
-                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        function init() {
+            let attempts = 0;
+            const timer = setInterval(() => {
+                attempts++;
+                if (window.GunsinShop) {
+                    clearInterval(timer);
+                    tryLoadUserOrders();
+                } else if (attempts >= 50) {
+                    clearInterval(timer);
+                    renderAuthBar();
+                    loadingText.hidden = true;
+                    renderList();
                 }
-            } catch (err) {
-                trackError.textContent = err.message || 'Pesanan tidak ditemukan. Periksa kembali ID Anda.';
-                trackError.hidden = false;
-            } finally {
-                trackSubmitBtn.disabled = false;
-                trackSubmitBtn.textContent = 'Lacak Pesanan';
-            }
-        });
-
-        // Hapus riwayat lokal
-        clearBtn.addEventListener('click', () => {
-            if (!confirm('Hapus semua riwayat pesanan yang tersimpan di perangkat ini? Tindakan ini tidak menghapus data transaksi di server.')) {
-                return;
-            }
-            writeLocalHistory([]);
-            ordersCache = [];
-            renderList();
-        });
+            }, 100);
+        }
 
         init();
     })();
     </script>
+<script>
+(function () {
+    let tries = 0;
+    const timer = setInterval(() => {
+        tries++;
+        if (window.GunsinShop) {
+            clearInterval(timer);
+            const user = window.GunsinShop.getUser();
+            const cred = window.GunsinShop.getGoogleCredential();
+            if (user && cred) {
+                document.dispatchEvent(new CustomEvent('gunsin:google-credential', {
+                    detail: { credential: cred, user: user }
+                }));
+            }
+        } else if (tries > 60) {
+            clearInterval(timer);
+        }
+    }, 100);
+})();
+</script>
+<script id="riwayat-credential-bootstrap">
+(function () {
+    let tries = 0;
+    const timer = setInterval(() => {
+        tries++;
+        const token = localStorage.getItem("gunsin_google_credential");
+        let user = null;
+        try { user = JSON.parse(localStorage.getItem("gunsin_google_user") || "null"); } catch (e) {}
+
+        if (token && user && window.GunsinShop) {
+            clearInterval(timer);
+            document.dispatchEvent(new CustomEvent("gunsin:google-credential", {
+                detail: { credential: token, user: user }
+            }));
+        } else if (tries > 60) {
+            clearInterval(timer);
+        }
+    }, 120);
+})();
+</script>
 </body>
 </html>

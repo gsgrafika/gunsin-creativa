@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Keranjang & Checkout - Gunsin Digital</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="icon" href="assets/img/brand/favicon.ico" sizes="any">
+    <meta name="theme-color" content="#7c3aed">
+
+    <script>
+        (function() {
+            try {
+                const saved = localStorage.getItem('gunsin-theme');
+                const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const theme = saved || (systemDark ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Stack+Sans+Headline:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="assets/css/reset.css">
+    <link rel="stylesheet" href="assets/css/variables.css">
+    <link rel="stylesheet" href="assets/css/components.css">
+    <link rel="stylesheet" href="assets/css/shop-ui.css">
+
+    <style>
+        [hidden] { display: none !important; }
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .cart-app {
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 16px 16px 56px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .cart-page-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .cart-page-head h1 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }
+
+        .cart-page-head span {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .cart-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        .panel {
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .panel-title {
+            font-family: var(--font-display);
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .cart-items {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .cart-item {
+            display: flex;
+            gap: 12px;
+            padding: 10px;
+            border-radius: 14px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            align-items: flex-start;
+        }
+
+        .cart-item-thumb {
+            width: 64px;
+            height: 64px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: var(--bg-hover);
+            flex-shrink: 0;
+        }
+
+        .cart-item-info {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .cart-item-name {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.3;
+            text-decoration: none;
+        }
+
+        .cart-item-name:hover { color: var(--accent-secondary); }
+
+        .cart-item-price {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+        }
+
+        .cart-item-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .qty-control {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 9px;
+            background: var(--bg-elevated);
+            overflow: hidden;
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .qty-btn:hover:not(:disabled) { background: var(--bg-hover); }
+        .qty-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .qty-val {
+            min-width: 28px;
+            text-align: center;
+            font-size: 0.86rem;
+            font-weight: 800;
+        }
+
+        .item-subtotal {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--accent-secondary);
+        }
+
+        .item-remove-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .item-remove-btn:hover {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .item-remove-btn svg { width: 15px; height: 15px; }
+
+        .cart-empty {
+            text-align: center;
+            padding: 28px 12px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            line-height: 1.6;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.88rem;
+            color: var(--text-secondary);
+        }
+
+        .summary-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            padding-top: 10px;
+            border-top: 1px dashed var(--border-color);
+            font-weight: 800;
+        }
+
+        .summary-total .label {
+            font-size: 0.92rem;
+            color: var(--text-primary);
+        }
+
+        .summary-total .value {
+            font-family: var(--font-display);
+            font-size: 1.35rem;
+            color: var(--accent-secondary);
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field label {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+
+        .field input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        .field input:focus {
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent-primary) 22%, transparent);
+        }
+
+        .checkout-error {
+            display: none;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: color-mix(in srgb, var(--danger) 15%, transparent);
+            border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+            color: var(--danger);
+            font-size: 0.84rem;
+            line-height: 1.4;
+        }
+
+        .checkout-error.show { display: block; }
+
+        .checkout-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 13px 18px;
+            border-radius: 12px;
+            border: none;
+            background: var(--accent-primary);
+            color: #ffffff;
+            font-family: var(--font-sans);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 8px 22px rgba(124, 58, 237, 0.35);
+            transition: background 150ms ease;
+            text-decoration: none;
+        }
+
+        .checkout-btn:hover:not(:disabled) { background: var(--accent-primary-h); }
+        .checkout-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+        .secure-note {
+            text-align: center;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .continue-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: transparent;
+            color: var(--text-primary);
+            font-size: 0.86rem;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .continue-link:hover {
+            border-color: var(--accent-primary);
+            color: var(--accent-primary-h);
+        }
+
+        @media (min-width: 760px) {
+            .cart-app { padding: 24px 24px 64px; gap: 22px; }
+            .cart-page-head h1 { font-size: 1.8rem; }
+            .cart-layout {
+                grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+                align-items: start;
+                gap: 22px;
+            }
+            .panel { padding: 20px; }
+        }
+    </style>
+
+</head>
+<body>
+
+    <main class="cart-app">
+        <div class="cart-page-head">
+            <h1>Keranjang &amp; Checkout</h1>
+            <span id="cartCountText">0 / 10 item</span>
+        </div>
+
+        <div class="cart-layout">
+            <section class="panel">
+                <h2 class="panel-title">Item di Keranjang</h2>
+                <div class="cart-items" id="cartItems"></div>
+                <div class="cart-empty" id="cartEmpty" hidden>
+                    <p style="margin:0 0 12px;">Keranjang Anda masih kosong. Pilih template atau produk digital favorit Anda terlebih dahulu.</p>
+                    <a href="index.html" class="checkout-btn" style="max-width:260px;margin:0 auto;">Belanja Sekarang →</a>
+                </div>
+            </section>
+
+            <section class="panel" id="checkoutPanel">
+                <h2 class="panel-title">Ringkasan Pembayaran</h2>
+
+                <div class="summary-row">
+                    <span>Total Item</span>
+                    <strong id="summaryQty">0 item</strong>
+                </div>
+                <div class="summary-row">
+                    <span>Batas Maksimal</span>
+                    <span>10 item per transaksi</span>
+                </div>
+
+                <div class="summary-total">
+                    <span class="label">Total Bayar</span>
+                    <span class="value" id="summaryTotal">Rp 0</span>
+                </div>
+
+                <form id="checkoutForm" novalidate style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
+                    <div class="field">
+                        <label for="custName">Nama Lengkap</label>
+                        <input type="text" id="custName" placeholder="Nama Anda" autocomplete="name" required>
+                    </div>
+                    <div class="field">
+                        <label for="custEmail">Email Aktif</label>
+                        <input type="email" id="custEmail" placeholder="nama@email.com" autocomplete="email" required>
+                    </div>
+                    <div class="field">
+                        <label for="custPhone">Nomor WhatsApp Aktif</label>
+                        <input type="tel" id="custPhone" placeholder="081234567890" autocomplete="tel" required>
+                    </div>
+
+                    <div class="checkout-error" id="checkoutError"></div>
+
+                    <button type="submit" class="checkout-btn" id="checkoutSubmitBtn">
+                        Lanjut ke Pembayaran →
+                    </button>
+                    <p class="secure-note">Pembayaran aman diproses melalui Fintar</p>
+                </form>
+
+                <a href="index.html" class="continue-link">← Lanjut Belanja</a>
+            </section>
+        </div>
+    </main>
+
+    <footer id="site-footer"></footer>
+    <script src="data/site-config.js"></script>
+    <script src="components/footer.js" defer></script>
+    <script src="assets/js/theme.js"></script>
+    <script src="assets/js/shop-ui.js" defer></script>
+
+    <script>
+    (function () {
+        const MAX_QTY = 10;
+
+        const cartItemsEl = document.getElementById('cartItems');
+        const cartEmptyEl = document.getElementById('cartEmpty');
+        const checkoutPanel = document.getElementById('checkoutPanel');
+        const cartCountText = document.getElementById('cartCountText');
+        const summaryQty = document.getElementById('summaryQty');
+        const summaryTotal = document.getElementById('summaryTotal');
+
+        const form = document.getElementById('checkoutForm');
+        const nameInput = document.getElementById('custName');
+        const emailInput = document.getElementById('custEmail');
+        const phoneInput = document.getElementById('custPhone');
+        const errorBox = document.getElementById('checkoutError');
+        const submitBtn = document.getElementById('checkoutSubmitBtn');
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatRupiah(num) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(Number(num) || 0);
+        }
+
+                function syncCheckoutEmailLock() {
+            const user = (window.GunsinShop && typeof window.GunsinShop.getUser === 'function')
+                ? window.GunsinShop.getUser()
+                : null;
+            if (!emailInput) return;
+
+            if (user && user.email) {
+                emailInput.value = user.email;
+                emailInput.readOnly = true;
+                emailInput.style.opacity = '0.75';
+                emailInput.title = 'Email mengikuti akun Google yang sedang login';
+            } else {
+                emailInput.readOnly = false;
+                emailInput.style.opacity = '1';
+                emailInput.title = '';
+            }
+        }
+
+        function getCart() {
+            if (window.GunsinShop && typeof window.GunsinShop.getCart === 'function') {
+                return window.GunsinShop.getCart();
+            }
+            try {
+                const raw = localStorage.getItem('gunsin_cart');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function notifyCartChanged(list) {
+            if (window.GunsinShop && typeof window.GunsinShop.saveCart === 'function') {
+                window.GunsinShop.saveCart(list);
+            } else {
+                try { localStorage.setItem('gunsin_cart', JSON.stringify(list)); } catch (e) {}
+            }
+            document.dispatchEvent(new CustomEvent('gunsin:cart-updated', { detail: { cart: list } }));
+        }
+
+        function getTotalQty(cart) {
+            return cart.reduce((sum, it) => sum + (Number(it.quantity) || 0), 0);
+        }
+
+        function render() {
+            const cart = getCart();
+            const totalQty = getTotalQty(cart);
+            const totalAmount = cart.reduce(
+                (sum, it) => sum + (Number(it.price) || 0) * (Number(it.quantity) || 1),
+                0
+            );
+
+            cartCountText.textContent = `${totalQty} / ${MAX_QTY} item`;
+            summaryQty.textContent = `${totalQty} item`;
+            summaryTotal.textContent = formatRupiah(totalAmount);
+
+            if (!cart.length) {
+                cartItemsEl.innerHTML = '';
+                cartItemsEl.hidden = true;
+                cartEmptyEl.hidden = false;
+                checkoutPanel.hidden = true;
+                return;
+            }
+
+            cartItemsEl.hidden = false;
+            cartEmptyEl.hidden = true;
+            checkoutPanel.hidden = false;
+
+            cartItemsEl.innerHTML = cart.map((it) => {
+                const qty = Number(it.quantity) || 1;
+                const sub = (Number(it.price) || 0) * qty;
+                const thumb = it.image_url
+                    ? `<img class="cart-item-thumb" src="${escapeHtml(it.image_url)}" alt="">`
+                    : `<div class="cart-item-thumb"></div>`;
+
+                const canInc = totalQty < MAX_QTY;
+
+                return `
+                    <div class="cart-item" data-id="${escapeHtml(it.id)}">
+                        ${thumb}
+                        <div class="cart-item-info">
+                            <a class="cart-item-name" href="produk.html?id=${encodeURIComponent(it.id)}">
+                                ${escapeHtml(it.name)}
+                            </a>
+                            <span class="cart-item-price">${formatRupiah(it.price)} / item</span>
+                            <div class="cart-item-bottom">
+                                <div class="qty-control">
+                                    <button type="button" class="qty-btn qty-minus" data-id="${escapeHtml(it.id)}" ${qty <= 1 ? 'disabled' : ''}>−</button>
+                                    <span class="qty-val">${qty}</span>
+                                    <button type="button" class="qty-btn qty-plus" data-id="${escapeHtml(it.id)}" ${canInc ? '' : 'disabled'}>+</button>
+                                </div>
+                                <span class="item-subtotal">${formatRupiah(sub)}</span>
+                            </div>
+                        </div>
+                        <button type="button" class="item-remove-btn remove-btn" data-id="${escapeHtml(it.id)}" aria-label="Hapus item">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            cartItemsEl.querySelectorAll('.qty-minus').forEach((btn) => {
+                btn.addEventListener('click', () => changeQty(btn.dataset.id, -1));
+            });
+            cartItemsEl.querySelectorAll('.qty-plus').forEach((btn) => {
+                btn.addEventListener('click', () => changeQty(btn.dataset.id, +1));
+            });
+            cartItemsEl.querySelectorAll('.remove-btn').forEach((btn) => {
+                btn.addEventListener('click', () => removeItem(btn.dataset.id));
+            });
+        }
+
+        function changeQty(id, delta) {
+            const cart = getCart();
+            const item = cart.find((x) => x.id === id);
+            if (!item) return;
+
+            const total = getTotalQty(cart);
+            if (delta > 0 && total >= MAX_QTY) {
+                if (window.GunsinShop) window.GunsinShop.showToast(`Maksimal ${MAX_QTY} item di keranjang`);
+                return;
+            }
+
+            item.quantity = Math.max(1, (Number(item.quantity) || 1) + delta);
+            notifyCartChanged(cart);
+            syncCheckoutEmailLock();
+        render();
+        }
+
+        function removeItem(id) {
+            let cart = getCart();
+            cart = cart.filter((x) => x.id !== id);
+            notifyCartChanged(cart);
+            syncCheckoutEmailLock();
+        render();
+        }
+
+        document.addEventListener('gunsin:cart-updated', () => render());
+        document.addEventListener('gunsin:user-updated', () => { syncCheckoutEmailLock(); });
+        window.addEventListener('storage', (e) => {
+            if (e.key === 'gunsin_cart') syncCheckoutEmailLock();
+        render();
+        });
+
+                form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (window.GunsinShop && typeof window.GunsinShop.requireLogin === 'function' && !window.GunsinShop.getUser()) {
+                window.GunsinShop.requireLogin('Masuk dengan Google terlebih dahulu untuk melanjutkan pembayaran.', () => {
+                    form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+                });
+                return;
+            }
+            e.preventDefault();
+            errorBox.classList.remove('show');
+            errorBox.textContent = '';
+
+            const cart = getCart();
+            if (!cart.length) {
+                errorBox.textContent = 'Keranjang masih kosong.';
+                errorBox.classList.add('show');
+                return;
+            }
+
+            const customer_name = nameInput.value.trim();
+            const loggedUser = (window.GunsinShop && typeof window.GunsinShop.getUser === 'function') ? window.GunsinShop.getUser() : null;
+            const customer_email = (loggedUser && loggedUser.email) ? loggedUser.email : emailInput.value.trim();
+            const customer_phone = phoneInput.value.trim();
+
+            if (!customer_name || !customer_email || !customer_phone) {
+                errorBox.textContent = 'Mohon lengkapi Nama, Email, dan Nomor WhatsApp aktif.';
+                errorBox.classList.add('show');
+                return;
+            }
+
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer_email)) {
+                errorBox.textContent = 'Format email tidak valid.';
+                errorBox.classList.add('show');
+                return;
+            }
+
+            const digits = customer_phone.replace(/\D/g, '');
+            if (digits.length < 9 || digits.length > 15) {
+                errorBox.textContent = 'Format nomor WhatsApp tidak valid (contoh: 081234567890).';
+                errorBox.classList.add('show');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Memproses…';
+
+            try {
+                const payload = {
+                    items: cart.map((it) => ({
+                        id: it.id,
+                        quantity: Number(it.quantity) || 1
+                    })),
+                    customer_name,
+                    customer_email,
+                    customer_phone
+                };
+
+                const res = await fetch('/api/create-checkout', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    throw new Error(data.error || data.detail || 'Gagal membuat transaksi');
+                }
+
+                if (!data.checkout_url) {
+                    throw new Error('Link pembayaran tidak tersedia');
+                }
+
+                notifyCartChanged([]);
+                if (window.GunsinShop && typeof window.GunsinShop.clearCart === 'function') {
+                    window.GunsinShop.clearCart();
+                }
+
+                window.location.href = data.checkout_url;
+            } catch (err) {
+                errorBox.textContent = err.message || 'Terjadi kesalahan, coba lagi.';
+                errorBox.classList.add('show');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Lanjut ke Pembayaran →';
+            }
+        });
+
+        syncCheckoutEmailLock();
+        render();
+    })();
+    </script>
+
+</body>
+</html>
+
+
+

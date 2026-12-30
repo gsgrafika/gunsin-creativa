@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" data-theme="dark">
 <head>
     <meta charset="UTF-8">
@@ -719,6 +719,46 @@
             .filter-bar input { grid-column: 1 / -1; }
             .form-grid { grid-template-columns: 1fr; }
         }
+    
+        /* Gallery Foto Tambahan */
+        .gallery-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .gallery-item {
+            position: relative;
+            width: 64px;
+            height: 64px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .gallery-remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(10,10,26,0.75);
+            color: #fff;
+            font-size: 11px;
+            line-height: 1;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
     </style>
 </head>
 <body>
@@ -768,7 +808,7 @@
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
                         Produk Digital &amp; Jasa
                     </button>
-                    <a href="toko.html" target="_blank" rel="noopener" class="sidebar-item">
+                    <a href="https://shop.gunsincreativa.my.id" target="_blank" rel="noopener" class="sidebar-item">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg>
                         Lihat Toko
                     </a>
@@ -809,7 +849,7 @@
             <section data-panel="overview">
                 <div class="stats-grid" id="statsGrid">
                     <div class="stat-card">
-                        <div class="stat-label">Memuat…</div>
+                        <div class="stat-label">Memuatâ€¦</div>
                     </div>
                 </div>
 
@@ -847,7 +887,7 @@
                     </div>
 
                     <div class="filter-bar">
-                        <input type="text" id="orderSearch" class="field-control" placeholder="Cari Order ID, payreq, email, nama, WhatsApp…">
+                        <input type="text" id="orderSearch" class="field-control" placeholder="Cari Order ID, payreq, email, nama, WhatsAppâ€¦">
                         <select id="orderStatusFilter" class="field-control">
                             <option value="">Semua Status</option>
                             <option value="paid">Paid</option>
@@ -885,7 +925,7 @@
                                 </tr>
                             </thead>
                             <tbody id="ordersBody">
-                                <tr><td colspan="7" class="empty-row">Memuat…</td></tr>
+                                <tr><td colspan="7" class="empty-row">Memuatâ€¦</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -916,7 +956,7 @@
                                 </tr>
                             </thead>
                             <tbody id="productsBody">
-                                <tr><td colspan="6" class="empty-row">Memuat…</td></tr>
+                                <tr><td colspan="6" class="empty-row">Memuatâ€¦</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -987,7 +1027,7 @@
 
                     <div class="form-field full">
                         <label for="pDescription">Deskripsi Singkat (tampil di kartu toko)</label>
-                        <textarea id="pDescription" class="field-control" placeholder="Ringkasan 1–2 kalimat yang tampil di kartu produk"></textarea>
+                        <textarea id="pDescription" class="field-control" placeholder="Ringkasan 1â€“2 kalimat yang tampil di kartu produk"></textarea>
                     </div>
 
                     <div class="form-field full">
@@ -1006,6 +1046,19 @@
                             <small id="thumbUploadStatus" style="color:var(--text-muted);">Belum ada foto dipilih.</small>
                             <input type="text" id="pImageUrl" class="field-control" placeholder="/api/image?key=thumbnails/... atau URL gambar eksternal">
                             <img id="thumbPreviewImg" class="thumb-preview" src="" alt="" hidden>
+                        </div>
+                    </div>
+
+                                        <!-- UPLOAD GALERI TAMBAHAN -->
+                    <div class="form-field full" id="galleryFieldWrap">
+                        <label>Galeri Foto Tambahan (tampil sebagai thumbnail di bawah foto utama)</label>
+                        <div class="upload-box">
+                            <div class="upload-row">
+                                <input type="file" id="galleryFileInput" accept=".jpg,.jpeg,.png,.webp" multiple>
+                                <button type="button" class="btn btn-secondary btn-sm" id="uploadGalleryBtn">Upload Galeri</button>
+                            </div>
+                            <small id="galleryUploadStatus" style="color:var(--text-muted);">Pilih satu atau beberapa foto sekaligus (JPG/PNG/WebP).</small>
+                            <div class="gallery-grid" id="galleryPreviewList"></div>
                         </div>
                     </div>
 
@@ -1102,6 +1155,11 @@
         const thumbUploadStatus = document.getElementById('thumbUploadStatus');
         const pImageUrl = document.getElementById('pImageUrl');
         const thumbPreviewImg = document.getElementById('thumbPreviewImg');
+        const galleryFileInput = document.getElementById('galleryFileInput');
+        const uploadGalleryBtn = document.getElementById('uploadGalleryBtn');
+        const galleryUploadStatus = document.getElementById('galleryUploadStatus');
+        const galleryPreviewList = document.getElementById('galleryPreviewList');
+        let currentGallery = [];
 
         const pFileInput = document.getElementById('pFileInput');
         const uploadFileBtn = document.getElementById('uploadFileBtn');
@@ -1376,7 +1434,7 @@
             if (orderTypeFilter.value) params.set('product_type', orderTypeFilter.value);
             if (orderProgressFilter.value) params.set('progress_stage', orderProgressFilter.value);
 
-            ordersBody.innerHTML = '<tr><td colspan="7" class="empty-row">Memuat pesanan…</td></tr>';
+            ordersBody.innerHTML = '<tr><td colspan="7" class="empty-row">Memuat pesananâ€¦</td></tr>';
             try {
                 const data = await adminFetch('/api/admin/orders?' + params.toString());
                 renderOrders(data.orders || []);
@@ -1448,7 +1506,7 @@
                     if (!select) return;
 
                     btn.disabled = true;
-                    btn.textContent = 'Menyimpan…';
+                    btn.textContent = 'Menyimpanâ€¦';
                     try {
                         await adminFetch('/api/admin/orders', {
                             method: 'POST',
@@ -1480,7 +1538,7 @@
 
         async function loadProducts() {
             if (!adminToken) return;
-            productsBody.innerHTML = '<tr><td colspan="6" class="empty-row">Memuat produk…</td></tr>';
+            productsBody.innerHTML = '<tr><td colspan="6" class="empty-row">Memuat produkâ€¦</td></tr>';
             try {
                 const data = await adminFetch('/api/admin/products');
                 productsCache = data.products || [];
@@ -1544,6 +1602,69 @@
         // ============================================================
         // PRODUCT MODAL
         // ============================================================
+                function renderGalleryPreview() {
+            if (!galleryPreviewList) return;
+            if (!currentGallery.length) {
+                galleryPreviewList.innerHTML = '';
+                return;
+            }
+            galleryPreviewList.innerHTML = currentGallery.map((url, idx) => `
+                <div class="gallery-item">
+                    <img src="${escapeHtml(url)}" alt="">
+                    <button type="button" class="gallery-remove" data-idx="${idx}" aria-label="Hapus foto">&times;</button>
+                </div>
+            `).join('');
+
+            galleryPreviewList.querySelectorAll('.gallery-remove').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const idx = Number(btn.dataset.idx);
+                    currentGallery.splice(idx, 1);
+                    renderGalleryPreview();
+                });
+            });
+        }
+
+        if (uploadGalleryBtn) {
+            uploadGalleryBtn.addEventListener('click', async () => {
+                const files = galleryFileInput && galleryFileInput.files ? Array.from(galleryFileInput.files) : [];
+                if (!files.length) {
+                    showToast('Pilih minimal 1 foto galeri terlebih dahulu.', 'error');
+                    return;
+                }
+                if (currentGallery.length + files.length > 8) {
+                    showToast('Maksimal 8 foto galeri per produk.', 'error');
+                    return;
+                }
+
+                uploadGalleryBtn.disabled = true;
+                uploadGalleryBtn.textContent = 'Mengunggah…';
+                galleryUploadStatus.textContent = 'Mengunggah ' + files.length + ' foto…';
+
+                try {
+                    for (const file of files) {
+                        const fd = new FormData();
+                        fd.append('file', file);
+                        fd.append('folder', 'thumbnails');
+                        const data = await adminFetch('/api/admin/upload', { method: 'POST', body: fd });
+                        if (data && data.file_key) {
+                            const url = '/api/image?key=' + encodeURIComponent(data.file_key);
+                            currentGallery.push(url);
+                        }
+                    }
+                    renderGalleryPreview();
+                    galleryFileInput.value = '';
+                    galleryUploadStatus.textContent = 'Berhasil menambahkan ' + files.length + ' foto ke galeri.';
+                    showToast('Foto galeri berhasil diunggah.', 'success');
+                } catch (err) {
+                    galleryUploadStatus.textContent = 'Gagal upload galeri: ' + err.message;
+                    showToast('Gagal upload galeri: ' + err.message, 'error');
+                } finally {
+                    uploadGalleryBtn.disabled = false;
+                    uploadGalleryBtn.textContent = 'Upload Galeri';
+                }
+            });
+        }
+
         function updateThumbPreview(url) {
             if (url && url.trim()) {
                 thumbPreviewImg.src = url.trim();
@@ -1561,6 +1682,8 @@
             pFileInput.value = '';
             pSort.value = 100;
             pActive.checked = true;
+            currentGallery = [];
+            renderGalleryPreview();
 
             if (product) {
                 productModalTitle.textContent = 'Edit Produk: ' + product.id;
@@ -1579,6 +1702,8 @@
                 pFeatured.checked = !!product.is_featured;
                 pActive.checked = product.active !== 0 && product.active !== false;
                 updateThumbPreview(product.image_url || '');
+                currentGallery = Array.isArray(product.gallery) ? product.gallery.slice() : [];
+                renderGalleryPreview();
                 thumbUploadStatus.textContent = product.image_url ? 'Thumbnail saat ini aktif.' : 'Belum ada foto.';
                 uploadStatus.textContent = product.file_key ? 'File produk: ' + product.file_key : 'Belum ada file produk.';
             } else {
@@ -1617,7 +1742,7 @@
                 return;
             }
             uploadThumbBtn.disabled = true;
-            uploadThumbBtn.textContent = 'Uploading…';
+            uploadThumbBtn.textContent = 'Uploadingâ€¦';
             try {
                 const fd = new FormData();
                 fd.append('file', file);
@@ -1646,8 +1771,8 @@
                 return;
             }
             uploadFileBtn.disabled = true;
-            uploadFileBtn.textContent = 'Mengunggah…';
-            uploadStatus.textContent = 'Mengunggah ' + file.name + '…';
+            uploadFileBtn.textContent = 'Mengunggahâ€¦';
+            uploadStatus.textContent = 'Mengunggah ' + file.name + 'â€¦';
             try {
                 const fd = new FormData();
                 fd.append('file', file);
@@ -1688,7 +1813,7 @@
             }
 
             productSaveBtn.disabled = true;
-            productSaveBtn.textContent = 'Menyimpan…';
+            productSaveBtn.textContent = 'Menyimpanâ€¦';
 
             try {
                 await adminFetch('/api/admin/products', {
@@ -1703,7 +1828,8 @@
                         product_type: pType.value,
                         description: pDescription.value.trim(),
                         long_description: pLongDescription.value.trim(),
-                        image_url: pImageUrl.value.trim() || null,
+                        image_url: pImageUrl.value.trim() || (currentGallery.length ? currentGallery[0] : null),
+                        gallery: currentGallery,
                         file_key: fileKey || null,
                         is_featured: pFeatured.checked,
                         active: isActive,
