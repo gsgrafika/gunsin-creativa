@@ -13,6 +13,9 @@
     <link rel="icon" href="assets/img/brand/favicon.ico" sizes="any">
     <meta name="theme-color" content="#7c3aed">
 
+    <!-- Google Identity Services -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
     <script>
         (function() {
             try {
@@ -71,7 +74,75 @@
             line-height: 1.6;
         }
 
-        /* ---------- FORM LACAK MANUAL ---------- */
+        /* Google login box */
+        .google-box {
+            max-width: 760px;
+            margin: 0 auto var(--space-xl);
+            background: var(--bg-elevated);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-xl);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-lg);
+            flex-wrap: wrap;
+        }
+
+        .google-box-info h2 {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0 0 4px;
+        }
+
+        .google-box-info p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin: 0;
+            line-height: 1.5;
+        }
+
+        .google-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+        }
+
+        .google-signed-in {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 0.5rem 1rem;
+        }
+
+        .google-signed-in img {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+        }
+
+        .google-signed-in .g-name {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .google-signed-in .g-email {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* Form lacak manual */
         .track-box {
             max-width: 760px;
             margin: 0 auto var(--space-2xl);
@@ -126,7 +197,7 @@
             color: var(--danger);
         }
 
-        /* ---------- DAFTAR RIWAYAT ---------- */
+        /* Daftar riwayat */
         .history-toolbar {
             max-width: 860px;
             margin: 0 auto var(--space-md);
@@ -194,9 +265,7 @@
             gap: 0.5rem 1rem;
         }
 
-        .order-meta span {
-            word-break: break-all;
-        }
+        .order-meta span { word-break: break-all; }
 
         .order-badges {
             display: flex;
@@ -266,7 +335,7 @@
             color: var(--text-primary);
         }
 
-        /* ---------- STEPPER PROGRESS JASA ---------- */
+        /* Stepper progress jasa */
         .progress-block {
             margin-bottom: var(--space-lg);
             background: var(--bg-secondary);
@@ -350,7 +419,7 @@
             box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent-primary) 30%, transparent);
         }
 
-        /* ---------- KOTAK UNDUH PRODUK INSTAN ---------- */
+        /* Kotak unduh produk instan */
         .instant-download-box {
             margin-bottom: var(--space-lg);
             padding: var(--space-md) var(--space-lg);
@@ -370,7 +439,7 @@
             color: var(--text-secondary);
         }
 
-        /* ---------- AKSI KARTU ---------- */
+        /* Aksi kartu */
         .order-actions {
             display: flex;
             flex-wrap: wrap;
@@ -384,7 +453,6 @@
             font-size: 0.85rem;
         }
 
-        /* ---------- EMPTY STATE ---------- */
         .empty-state {
             max-width: 560px;
             margin: 0 auto;
@@ -419,6 +487,8 @@
         @media (max-width: 640px) {
             .history-title { font-size: 1.55rem; }
             .order-card { padding: var(--space-lg); }
+            .google-box { padding: var(--space-lg); }
+            .order-summary-grid { grid-template-columns: 1fr; gap: var(--space-sm); }
             .stepper { grid-template-columns: 1fr; gap: 10px; }
             .step {
                 text-align: left;
@@ -426,14 +496,8 @@
                 padding-left: 26px;
                 padding-bottom: 4px;
             }
-            .step::before {
-                display: none;
-            }
-            .step::after {
-                left: 0;
-                top: 2px;
-                transform: none;
-            }
+            .step::before { display: none; }
+            .step::after { left: 0; top: 2px; transform: none; }
             .order-actions .btn { width: 100%; }
         }
     </style>
@@ -449,9 +513,29 @@
                     <span class="history-eyebrow">PESANAN &amp; PROGRESS</span>
                     <h1 class="history-title">Riwayat &amp; Lacak Pesanan</h1>
                     <p class="history-subtitle">
-                        Lihat kembali pesanan yang pernah Anda buat di perangkat ini, atau lacak pesanan
-                        menggunakan Order ID / ID Pembayaran Fintar tanpa perlu login.
+                        Masuk dengan Google untuk melihat semua pesanan Anda lintas perangkat secara otomatis,
+                        atau tetap gunakan riwayat perangkat ini dan form lacak manual tanpa login.
                     </p>
+                </div>
+
+                <!-- LOGIN GOOGLE BOX -->
+                <div class="google-box">
+                    <div class="google-box-info">
+                        <h2>Riwayat Lintas Perangkat</h2>
+                        <p>Masuk dengan Google agar pesanan yang dibeli dengan email Anda langsung muncul di sini, di HP maupun laptop mana pun.</p>
+                    </div>
+                    <div class="google-actions">
+                        <div id="googleSignInBtn"></div>
+
+                        <div class="google-signed-in" id="googleSignedIn" hidden>
+                            <img id="gAvatar" src="" alt="">
+                            <div>
+                                <div class="g-name" id="gName">-</div>
+                                <div class="g-email" id="gEmail">-</div>
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm" id="googleSignOutBtn">Keluar</button>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- FORM LACAK MANUAL -->
@@ -467,7 +551,7 @@
 
                 <!-- DAFTAR RIWAYAT -->
                 <div class="history-toolbar">
-                    <h2>Riwayat di Perangkat Ini</h2>
+                    <h2 id="listHeading">Riwayat di Perangkat Ini</h2>
                     <button type="button" class="btn btn-outline btn-sm" id="clearHistoryBtn" hidden>
                         Hapus Riwayat Lokal
                     </button>
@@ -482,7 +566,7 @@
                     <h3>Belum ada riwayat pesanan</h3>
                     <p>
                         Pesanan yang Anda selesaikan di browser ini akan otomatis tersimpan di sini.
-                        Jika Anda membuka dari perangkat lain, gunakan form <strong>Lacak Pesanan Lain</strong> di atas.
+                        Jika Anda membuka dari perangkat lain, masuk dengan Google atau gunakan form <strong>Lacak Pesanan Lain</strong> di atas.
                     </p>
                     <a href="web-develop.html" class="btn btn-primary">Lihat Layanan Web Development</a>
                 </div>
@@ -501,7 +585,14 @@
 
     <script>
     (function () {
+        // ============================================================
+        // KONFIGURASI GOOGLE CLIENT ID
+        // Ganti dengan Client ID Anda yang berakhiran .apps.googleusercontent.com
+        // ============================================================
+        const GOOGLE_CLIENT_ID = "591334427499-stb1m0si2gkvr2g66ubg9bjep33di3sd.apps.googleusercontent.com";
+
         const HISTORY_KEY = 'gunsin_orders';
+        const GOOGLE_SESSION_KEY = 'gunsin_google_user';
 
         const ITEM_NAMES = {
             'promo-artist': 'Promo Artist - Landing Page',
@@ -548,8 +639,19 @@
         const trackInput   = document.getElementById('trackInput');
         const trackError   = document.getElementById('trackError');
         const trackSubmitBtn = document.getElementById('trackSubmitBtn');
+        const listHeading  = document.getElementById('listHeading');
+
+        const googleSignInBtn = document.getElementById('googleSignInBtn');
+        const googleSignedIn  = document.getElementById('googleSignedIn');
+        const gAvatar         = document.getElementById('gAvatar');
+        const gName           = document.getElementById('gName');
+        const gEmail          = document.getElementById('gEmail');
+        const googleSignOutBtn= document.getElementById('googleSignOutBtn');
 
         let ordersCache = [];
+        let currentGoogleCredential = null;
+        let currentGoogleUser = null;
+        let googleModeActive = false;
 
         function formatRupiah(num) {
             return new Intl.NumberFormat('id-ID', {
@@ -719,7 +821,7 @@
                         <a href="https://wa.me/6285113133060?text=${waText}" class="btn btn-outline" target="_blank" rel="noopener">
                             Tanya via WhatsApp
                         </a>
-                        <button type="button" class="btn btn-outline refresh-one-btn" data-id="${order.order_id}">
+                        <button type="button" class="btn btn-outline refresh-one-btn" data-id="${order.fintar_payment_id || order.order_id}">
                             Perbarui Status
                         </button>
                     </div>
@@ -733,12 +835,21 @@
                 orderList.hidden = true;
                 emptyState.hidden = false;
                 clearBtn.hidden = true;
+                const h3 = emptyState.querySelector('h3');
+                const p  = emptyState.querySelector('p');
+                if (googleModeActive) {
+                    h3.textContent = 'Belum ada pesanan untuk akun ini';
+                    p.innerHTML = 'Tidak ditemukan pesanan dengan email <strong>' + (currentGoogleUser?.email || '') + '</strong>. Pastikan saat checkout Anda memakai email yang sama.';
+                } else {
+                    h3.textContent = 'Belum ada riwayat pesanan';
+                    p.innerHTML = 'Pesanan yang Anda selesaikan di browser ini akan otomatis tersimpan di sini. Jika Anda membuka dari perangkat lain, masuk dengan Google atau gunakan form <strong>Lacak Pesanan Lain</strong> di atas.';
+                }
                 return;
             }
 
             emptyState.hidden = true;
             orderList.hidden = false;
-            clearBtn.hidden = false;
+            clearBtn.hidden = googleModeActive;
 
             orderList.innerHTML = ordersCache.map(buildOrderCardHtml).join('');
 
@@ -783,7 +894,155 @@
             }
         }
 
+        // ============================================================
+        // GOOGLE LOGIN
+        // ============================================================
+        function showSignedInUI(user) {
+            googleSignInBtn.hidden = true;
+            googleSignedIn.hidden = false;
+            gName.textContent = user.name || 'Pengguna Google';
+            gEmail.textContent = user.email || '';
+            if (user.picture) {
+                gAvatar.src = user.picture;
+                gAvatar.hidden = false;
+            } else {
+                gAvatar.hidden = true;
+            }
+        }
+
+        function showSignedOutUI() {
+            googleSignedIn.hidden = true;
+            googleSignInBtn.hidden = false;
+        }
+
+        async function loadServerOrders(credential) {
+            const res = await fetch('/api/my-orders', {
+                headers: {
+                    'Authorization': 'Bearer ' + credential
+                },
+                cache: 'no-store'
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data.error || 'Gagal mengambil pesanan dari akun Google');
+            }
+            return data;
+        }
+
+        async function handleGoogleCredentialResponse(response) {
+            const credential = response.credential;
+            if (!credential) return;
+
+            currentGoogleCredential = credential;
+            googleModeActive = true;
+            listHeading.textContent = 'Riwayat Akun Google Anda';
+
+            loadingText.hidden = false;
+            loadingText.textContent = 'Memuat pesanan dari akun Google…';
+
+            try {
+                const data = await loadServerOrders(credential);
+                currentGoogleUser = {
+                    email: data.email,
+                    name: data.name,
+                    picture: data.picture
+                };
+
+                try {
+                    localStorage.setItem(GOOGLE_SESSION_KEY, JSON.stringify(currentGoogleUser));
+                } catch (e) {}
+
+                showSignedInUI(currentGoogleUser);
+
+                // Gabungkan / utamakan data server
+                const serverOrders = data.orders || [];
+                ordersCache = serverOrders.slice();
+
+                // Simpan juga ke lokal agar tetap cepat
+                try {
+                    const mergedMap = new Map();
+                    readLocalHistory().forEach(o => mergedMap.set(o.order_id, o));
+                    serverOrders.forEach(o => mergedMap.set(o.order_id, { ...mergedMap.get(o.order_id), ...o }));
+                    writeLocalHistory(Array.from(mergedMap.values()));
+                } catch (e) {}
+
+                loadingText.hidden = true;
+                renderList();
+            } catch (err) {
+                loadingText.hidden = true;
+                trackError.textContent = err.message || 'Gagal memuat pesanan Google.';
+                trackError.hidden = false;
+                showSignedOutUI();
+                googleModeActive = false;
+                currentGoogleCredential = null;
+                currentGoogleUser = null;
+                try { localStorage.removeItem(GOOGLE_SESSION_KEY); } catch (e) {}
+                listHeading.textContent = 'Riwayat di Perangkat Ini';
+            }
+        }
+
+        function initGoogleSignIn() {
+            if (!window.google || !google.accounts || !google.accounts.id) {
+                // Script GIS belum siap, coba lagi sebentar
+                setTimeout(initGoogleSignIn, 400);
+                return;
+            }
+
+            if (GOOGLE_CLIENT_ID.includes('GANTI_DENGAN_GOOGLE_CLIENT_ID')) {
+                googleSignInBtn.innerHTML = '<span style="font-size:0.82rem;color:var(--text-muted);">Client ID Google belum diatur</span>';
+                return;
+            }
+
+            google.accounts.id.initialize({
+                client_id: GOOGLE_CLIENT_ID,
+                callback: handleGoogleCredentialResponse,
+                auto_select: false,
+                cancel_on_tap_outside: true
+            });
+
+            google.accounts.id.renderButton(googleSignInBtn, {
+                theme: document.documentElement.getAttribute('data-theme') === 'dark' ? 'filled_black' : 'outline',
+                size: 'large',
+                shape: 'pill',
+                text: 'signin_with',
+                locale: 'id'
+            });
+        }
+
+        googleSignOutBtn.addEventListener('click', () => {
+            try {
+                if (window.google && google.accounts && google.accounts.id) {
+                    google.accounts.id.disableAutoSelect();
+                }
+            } catch (e) {}
+
+            try { localStorage.removeItem(GOOGLE_SESSION_KEY); } catch (e) {}
+
+            currentGoogleCredential = null;
+            currentGoogleUser = null;
+            googleModeActive = false;
+            showSignedOutUI();
+
+            listHeading.textContent = 'Riwayat di Perangkat Ini';
+            ordersCache = readLocalHistory();
+            renderList();
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
         async function init() {
+            initGoogleSignIn();
+
+            // Coba pulihkan sesi Google terakhir (hanya UI; token tetap perlu login ulang untuk keamanan)
+            try {
+                const savedUser = JSON.parse(localStorage.getItem(GOOGLE_SESSION_KEY) || 'null');
+                if (savedUser && savedUser.email) {
+                    // Tampilkan status belum login lagi agar token baru diminta
+                    showSignedOutUI();
+                }
+            } catch (e) {}
+
             const local = readLocalHistory();
             if (!local.length) {
                 loadingText.hidden = true;
@@ -792,12 +1051,10 @@
                 return;
             }
 
-            // Tampilkan data lokal dulu agar cepat
             ordersCache = local.slice();
             renderList();
             loadingText.hidden = true;
 
-            // Lalu refresh semua dari server secara paralel (maks 8 sekaligus)
             const ids = local
                 .map(x => x.fintar_payment_id || x.order_id)
                 .filter(Boolean);
@@ -814,7 +1071,6 @@
                 });
             }
 
-            // Urutkan terbaru di atas
             ordersCache.sort((a, b) => {
                 const ta = new Date((a.created_at || '').replace(' ', 'T')).getTime() || 0;
                 const tb = new Date((b.created_at || '').replace(' ', 'T')).getTime() || 0;
@@ -848,10 +1104,10 @@
                 if (idx !== -1) ordersCache[idx] = { ...ordersCache[idx], ...data };
                 else ordersCache.unshift(data);
 
+                googleModeActive = false;
                 renderList();
                 trackInput.value = '';
 
-                // Scroll ke kartu yang dicari
                 const card = document.querySelector(`.order-card[data-order-id="${data.order_id}"]`);
                 if (card) {
                     card.scrollIntoView({ behavior: 'smooth', block: 'center' });
