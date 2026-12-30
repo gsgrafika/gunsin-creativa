@@ -7,7 +7,6 @@ export async function onRequestPost(context) {
     const { item_id, customer_name, customer_email, customer_phone } = body;
 
     // 1. Katalog harga di sisi server
-    // product_type: 'service' (jasa) | 'instant' (produk digital langsung unduh)
     const catalog = {
       // Promo Artist (Jasa)
       "promo-artist": { name: "Promo Artist - Landing Page", amount: 75000, product_type: "service" },
@@ -36,12 +35,12 @@ export async function onRequestPost(context) {
       "umkproz":  { name: "Paket UmkProz", amount: 1350000, product_type: "service" },
       "umkbyonz": { name: "Paket UmkByonz", amount: 2250000, product_type: "service" },
 
-      // CONTOH PRODUK INSTAN (silakan sesuaikan nanti)
+      // Produk Instan (diambil dari R2 privat)
       "template-cv": {
         name: "Template CV PDF Premium",
         amount: 25000,
         product_type: "instant",
-        delivery_url: "https://gunsin-creativa.pages.dev/produk/template-cv.pdf"
+        file_key: "products/template-cv.pdf"
       }
     };
 
@@ -71,12 +70,12 @@ export async function onRequestPost(context) {
       orderId
     );
 
-    // 2. Simpan order ke D1
+    // 2. Simpan order ke D1 (menyimpan file_key, bukan delivery_url)
     await env.DB.prepare(
       `INSERT INTO orders (
          id, item_id, amount, status, product_type, progress_stage,
          customer_name, customer_email, customer_phone,
-         delivery_url, updated_at
+         file_key, updated_at
        ) VALUES (?, ?, ?, 'pending', ?, 'waiting_payment', ?, ?, ?, ?, CURRENT_TIMESTAMP)`
     )
       .bind(
@@ -87,7 +86,7 @@ export async function onRequestPost(context) {
         customer_name,
         customer_email,
         normalizedPhone,
-        item.delivery_url || null
+        item.file_key || null
       )
       .run();
 

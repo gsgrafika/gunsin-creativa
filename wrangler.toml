@@ -6,3 +6,7 @@ pages_build_output_dir = "."
 binding = "DB"
 database_name = "gunsin-db"
 database_id = "6e27cd62-b479-4f35-ad7a-db11684d8d99"
+
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "gunsin-file"

@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
     const order = await env.DB.prepare(
       `SELECT
          id, fintar_payment_id, item_id, amount, status,
-         product_type, progress_stage, delivery_url,
+         product_type, progress_stage, file_key,
          customer_name, customer_email, customer_phone,
          created_at, paid_at, updated_at
        FROM orders
@@ -29,6 +29,11 @@ export async function onRequestGet(context) {
 
     const isPaid = order.status === "paid";
 
+    const downloadUrl =
+      isPaid && order.product_type === "instant" && order.file_key
+        ? `/api/download?id=${encodeURIComponent(order.fintar_payment_id || order.id)}`
+        : null;
+
     return jsonResponse({
       order_id: order.id,
       fintar_payment_id: order.fintar_payment_id,
@@ -37,8 +42,8 @@ export async function onRequestGet(context) {
       status: order.status,
       product_type: order.product_type || "service",
       progress_stage: order.progress_stage || (isPaid ? "paid" : "waiting_payment"),
-      // delivery_url hanya diberikan jika sudah lunas
-      delivery_url: isPaid ? (order.delivery_url || null) : null,
+      delivery_url: downloadUrl,
+      download_url: downloadUrl,
       customer_name: order.customer_name,
       customer_email: order.customer_email,
       customer_phone: order.customer_phone,
