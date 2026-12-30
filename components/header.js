@@ -91,7 +91,7 @@
                 <nav class="main-nav" id="main-nav" aria-label="Navigasi utama">
                     <ul class="nav-list">
                         ${navItems}
-                        <li class="nav-item"><a href="toko.html" class="nav-link">Toko Digital</a></li>
+                        <li class="nav-item"><a href="https://shop.gunsincreativa.my.id" class="nav-link">Toko Digital</a></li>
                         <!-- Tombol CTA dipindah ke dalam list menu -->
                         <li class="nav-item nav-cta-item">
                             <a href="https://wa.me/${SITE.whatsappLink[0].nomor}?text=Halo%20${encodeURIComponent(SITE.nama)}"

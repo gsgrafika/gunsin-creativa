@@ -1,4 +1,4 @@
-// functions/api/products.js
+﻿// functions/api/products.js
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -12,7 +12,7 @@ export async function onRequestGet(context) {
     let sql = `SELECT
          id, name, category, price, strike_price,
          product_type, duration_text, description,
-         long_description, image_url,
+         long_description, image_url, gallery_json,
          is_featured, sort_order
        FROM products
        WHERE active = 1`;
@@ -43,9 +43,35 @@ export async function onRequestGet(context) {
       ? await stmt.bind(...binds).all()
       : await stmt.all();
 
+    const products = (results || []).map((p) => {
+      let gallery = [];
+      if (p.gallery_json) {
+        try {
+          const parsed = JSON.parse(p.gallery_json);
+          if (Array.isArray(parsed)) {
+            gallery = parsed.filter(Boolean);
+          }
+        } catch (e) {}
+      }
+
+      const cover = p.image_url || (gallery.length ? gallery[0] : null);
+      const images = [];
+      if (cover) images.push(cover);
+      gallery.forEach((u) => {
+        if (u && !images.includes(u)) images.push(u);
+      });
+
+      return {
+        ...p,
+        image_url: cover,
+        gallery,
+        images
+      };
+    });
+
     return jsonResponse({
-      count: (results || []).length,
-      products: results || []
+      count: products.length,
+      products
     });
   } catch (err) {
     return jsonResponse(

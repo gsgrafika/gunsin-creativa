@@ -1,14 +1,12 @@
-// functions/api/create-checkout.js
+﻿// functions/api/create-checkout.js
+const MAX_TOTAL_QTY = 10;
+
 export async function onRequestPost(context) {
   const { request, env } = context;
 
   try {
     const body = await request.json();
-    const { item_id, customer_name, customer_email, customer_phone } = body;
-
-    if (!item_id) {
-      return jsonResponse({ error: "item_id wajib diisi" }, 400);
-    }
+    const { item_id, items, customer_name, customer_email, customer_phone } = body;
 
     if (!customer_name || !customer_email || !customer_phone) {
       return jsonResponse(
@@ -25,19 +23,90 @@ export async function onRequestPost(context) {
       );
     }
 
-    // 1. Ambil produk dari D1 (server-side, aman dari manipulasi harga)
-    const item = await env.DB.prepare(
-      `SELECT id, name, price, product_type, file_key
-       FROM products
-       WHERE id = ? AND active = 1
-       LIMIT 1`
-    )
-      .bind(item_id)
-      .first();
-
-    if (!item) {
-      return jsonResponse({ error: "Produk tidak ditemukan atau sudah nonaktif" }, 404);
+    // Normalisasi input: bisa single item_id atau array items keranjang
+    let requested = [];
+    if (Array.isArray(items) && items.length) {
+      requested = items.map((it) => ({
+        id: String(it.id || it.item_id || "").trim(),
+        quantity: Math.max(1, Math.floor(Number(it.quantity) || 1))
+      }));
+    } else if (item_id) {
+      requested = [{ id: String(item_id).trim(), quantity: 1 }];
     }
+
+    if (!requested.length) {
+      return jsonResponse({ error: "Item pesanan kosong" }, 400);
+    }
+
+    // Gabungkan ID duplikat & cek batas maksimal 10 item total
+    const mergedMap = new Map();
+    let totalQty = 0;
+    for (const r of requested) {
+      if (!r.id) continue;
+      const prev = mergedMap.get(r.id) || 0;
+      const nextQty = prev + r.quantity;
+      mergedMap.set(r.id, nextQty);
+      totalQty += r.quantity;
+    }
+
+    if (!mergedMap.size) {
+      return jsonResponse({ error: "Item pesanan tidak valid" }, 400);
+    }
+
+    if (totalQty > MAX_TOTAL_QTY) {
+      return jsonResponse(
+        { error: `Maksimal ${MAX_TOTAL_QTY} item per transaksi` },
+        400
+      );
+    }
+
+    // Ambil tiap produk dari D1 (harga selalu dari server)
+    const resolvedItems = [];
+    for (const [prodId, qty] of mergedMap.entries()) {
+      const item = await env.DB.prepare(
+        `SELECT id, name, price, product_type, file_key
+         FROM products
+         WHERE id = ? AND active = 1
+         LIMIT 1`
+      )
+        .bind(prodId)
+        .first();
+
+      if (!item) {
+        return jsonResponse(
+          { error: `Produk '${prodId}' tidak ditemukan atau sudah nonaktif` },
+          404
+        );
+      }
+
+      resolvedItems.push({
+        id: item.id,
+        name: item.name,
+        price: Number(item.price),
+        quantity: qty,
+        product_type: item.product_type || "service",
+        file_key: item.file_key || null
+      });
+    }
+
+    const totalAmount = resolvedItems.reduce(
+      (sum, it) => sum + it.price * it.quantity,
+      0
+    );
+
+    const allInstant = resolvedItems.every((i) => i.product_type === "instant");
+    const allService = resolvedItems.every((i) => i.product_type === "service");
+    const orderProductType = allInstant
+      ? "instant"
+      : allService
+      ? "service"
+      : "mixed";
+
+    const primaryItem = resolvedItems[0];
+    const orderItemId =
+      resolvedItems.length === 1 ? primaryItem.id : "cart";
+    const primaryFileKey =
+      resolvedItems.length === 1 ? primaryItem.file_key : null;
 
     const orderId = crypto.randomUUID();
     const idempotencyKey = await deriveIdempotencyKey(
@@ -45,29 +114,41 @@ export async function onRequestPost(context) {
       orderId
     );
 
-    // 2. Simpan order ke D1
+    // Simpan order ke D1
     await env.DB.prepare(
       `INSERT INTO orders (
          id, item_id, amount, status, product_type, progress_stage,
          customer_name, customer_email, customer_phone,
-         file_key, updated_at
-       ) VALUES (?, ?, ?, 'pending', ?, 'waiting_payment', ?, ?, ?, ?, CURRENT_TIMESTAMP)`
+         file_key, items_json, updated_at
+       ) VALUES (?, ?, ?, 'pending', ?, 'waiting_payment', ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`
     )
       .bind(
         orderId,
-        item.id,
-        item.price,
-        item.product_type || "service",
+        orderItemId,
+        totalAmount,
+        orderProductType,
         customer_name,
         customer_email,
         normalizedPhone,
-        item.file_key || null
+        primaryFileKey,
+        JSON.stringify(resolvedItems)
       )
       .run();
 
-    // 3. Panggil API Fintar
-    const siteUrl = env.PUBLIC_SITE_URL || "https://gunsin-creativa.pages.dev";
+    // return_url dinamis sesuai origin
+    const origin = request.headers.get("Origin") || "";
+    const allowedOrigins = [
+      "https://gunsincreativa.my.id",
+      "https://www.gunsincreativa.my.id",
+      "https://shop.gunsincreativa.my.id",
+      "https://gunsin-creativa.pages.dev",
+      "https://gunsin-shop.pages.dev"
+    ];
+    const siteUrl = allowedOrigins.includes(origin)
+      ? origin
+      : (env.PUBLIC_SITE_URL || "https://gunsin-creativa.pages.dev");
 
+    // Kirim ke Fintar
     const fintarRes = await fetch("https://api.fintar.id/v1/transactions", {
       method: "POST",
       headers: {
@@ -77,13 +158,11 @@ export async function onRequestPost(context) {
       },
       body: JSON.stringify({
         external_id: orderId,
-        order_items: [
-          {
-            name: item.name,
-            price: item.price,
-            quantity: 1
-          }
-        ],
+        order_items: resolvedItems.map((it) => ({
+          name: it.name,
+          price: it.price,
+          quantity: it.quantity
+        })),
         customer: {
           name: customer_name,
           email: customer_email,

@@ -1,4 +1,4 @@
-// functions/api/admin/products.js
+﻿// functions/api/admin/products.js
 import { requireAdmin, jsonResponse } from "../../_lib/auth.js";
 
 export async function onRequestGet(context) {
@@ -12,16 +12,27 @@ export async function onRequestGet(context) {
       `SELECT
          id, name, category, price, strike_price,
          product_type, duration_text, description,
-         long_description, image_url,
+         long_description, image_url, gallery_json,
          file_key, is_featured, active, sort_order,
          created_at, updated_at
        FROM products
        ORDER BY sort_order ASC, name ASC`
     ).all();
 
+    const products = (results || []).map((p) => {
+      let gallery = [];
+      if (p.gallery_json) {
+        try {
+          const parsed = JSON.parse(p.gallery_json);
+          if (Array.isArray(parsed)) gallery = parsed.filter(Boolean);
+        } catch (e) {}
+      }
+      return { ...p, gallery };
+    });
+
     return jsonResponse({
-      count: (results || []).length,
-      products: results || []
+      count: products.length,
+      products
     });
   } catch (err) {
     return jsonResponse({ error: err.message || "Gagal mengambil produk" }, 500);
@@ -47,6 +58,8 @@ export async function onRequestPost(context) {
       description,
       long_description,
       image_url,
+      gallery_json,
+      gallery,
       file_key,
       is_featured,
       active,
@@ -76,6 +89,23 @@ export async function onRequestPost(context) {
       return jsonResponse({ error: "Harga coret (strike_price) tidak valid" }, 400);
     }
 
+    // Normalisasi gallery_json
+    let galleryStr = null;
+    if (Array.isArray(gallery)) {
+      const arr = gallery.map((s) => String(s || "").trim()).filter(Boolean);
+      galleryStr = arr.length ? JSON.stringify(arr) : null;
+    } else if (typeof gallery_json === "string" && gallery_json.trim()) {
+      try {
+        const parsed = JSON.parse(gallery_json);
+        if (Array.isArray(parsed)) {
+          const arr = parsed.map((s) => String(s || "").trim()).filter(Boolean);
+          galleryStr = arr.length ? JSON.stringify(arr) : null;
+        }
+      } catch (e) {
+        return jsonResponse({ error: "Format gallery_json tidak valid (harus array JSON)" }, 400);
+      }
+    }
+
     const pType = product_type === "instant" ? "instant" : "service";
     const isFeaturedVal = is_featured ? 1 : 0;
     const activeVal = active === 0 || active === false ? 0 : 1;
@@ -92,10 +122,10 @@ export async function onRequestPost(context) {
       `INSERT INTO products (
          id, name, category, price, strike_price,
          product_type, duration_text, description,
-         long_description, image_url,
+         long_description, image_url, gallery_json,
          file_key, is_featured, active, sort_order,
          created_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
        ON CONFLICT(id) DO UPDATE SET
          name = excluded.name,
          category = excluded.category,
@@ -106,6 +136,7 @@ export async function onRequestPost(context) {
          description = excluded.description,
          long_description = excluded.long_description,
          image_url = excluded.image_url,
+         gallery_json = excluded.gallery_json,
          file_key = excluded.file_key,
          is_featured = excluded.is_featured,
          active = excluded.active,
@@ -115,7 +146,7 @@ export async function onRequestPost(context) {
       .bind(
         cleanId,
         String(name).trim(),
-        String(category || "umum").trim(),
+        String(category || "digital").trim(),
         numPrice,
         numStrike,
         pType,
@@ -123,6 +154,7 @@ export async function onRequestPost(context) {
         description ? String(description).trim() : null,
         long_description ? String(long_description).trim() : null,
         image_url ? String(image_url).trim() : null,
+        galleryStr,
         file_key ? String(file_key).trim() : null,
         isFeaturedVal,
         activeVal,

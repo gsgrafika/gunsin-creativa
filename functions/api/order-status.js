@@ -1,4 +1,4 @@
-// functions/api/order-status.js
+﻿// functions/api/order-status.js
 export async function onRequestGet(context) {
   const { request, env } = context;
 
@@ -13,7 +13,7 @@ export async function onRequestGet(context) {
     const order = await env.DB.prepare(
       `SELECT
          o.id, o.fintar_payment_id, o.item_id, o.amount, o.status,
-         o.product_type, o.progress_stage, o.file_key,
+         o.product_type, o.progress_stage, o.file_key, o.items_json,
          o.customer_name, o.customer_email, o.customer_phone,
          o.created_at, o.paid_at, o.updated_at,
          p.name AS item_name
@@ -29,37 +29,88 @@ export async function onRequestGet(context) {
       return jsonResponse({ error: "Order tidak ditemukan" }, 404);
     }
 
-    const isPaid = order.status === "paid";
-
-    const downloadUrl =
-      isPaid && order.product_type === "instant" && order.file_key
-        ? `/api/download?id=${encodeURIComponent(order.fintar_payment_id || order.id)}`
-        : null;
-
-    return jsonResponse({
-      order_id: order.id,
-      fintar_payment_id: order.fintar_payment_id,
-      item_id: order.item_id,
-      item_name: order.item_name || order.item_id,
-      amount: order.amount,
-      status: order.status,
-      product_type: order.product_type || "service",
-      progress_stage: order.progress_stage || (isPaid ? "paid" : "waiting_payment"),
-      delivery_url: downloadUrl,
-      download_url: downloadUrl,
-      customer_name: order.customer_name,
-      customer_email: order.customer_email,
-      customer_phone: order.customer_phone,
-      created_at: order.created_at,
-      paid_at: order.paid_at,
-      updated_at: order.updated_at
-    });
+    return jsonResponse(buildOrderResponse(order));
   } catch (err) {
     return jsonResponse(
       { error: err.message || "Terjadi kesalahan server" },
       500
     );
   }
+}
+
+function buildOrderResponse(order) {
+  const isPaid = order.status === "paid";
+  let items = [];
+
+  if (order.items_json) {
+    try {
+      const parsed = JSON.parse(order.items_json);
+      if (Array.isArray(parsed)) items = parsed;
+    } catch (e) {}
+  }
+
+  if (!items.length) {
+    items = [
+      {
+        id: order.item_id,
+        name: order.item_name || order.item_id,
+        price: order.amount,
+        quantity: 1,
+        product_type: order.product_type || "service",
+        file_key: order.file_key || null
+      }
+    ];
+  }
+
+  const orderRef = encodeURIComponent(order.fintar_payment_id || order.id);
+
+  const enrichedItems = items.map((it) => {
+    let downloadUrl = null;
+    if (isPaid && it.product_type === "instant" && it.file_key) {
+      downloadUrl = `/api/download?id=${orderRef}&item=${encodeURIComponent(it.id)}`;
+    }
+    return { ...it, download_url: downloadUrl };
+  });
+
+  const downloads = enrichedItems
+    .filter((it) => it.download_url)
+    .map((it) => ({
+      id: it.id,
+      name: it.name,
+      download_url: it.download_url
+    }));
+
+  const singleDownload =
+    downloads.length === 1 ? downloads[0].download_url : null;
+
+  let displayName = order.item_name || order.item_id;
+  if (enrichedItems.length > 1 || order.item_id === "cart") {
+    displayName = enrichedItems
+      .map((it) => `${it.name}${it.quantity > 1 ? " x" + it.quantity : ""}`)
+      .join(", ");
+  }
+
+  return {
+    order_id: order.id,
+    fintar_payment_id: order.fintar_payment_id,
+    item_id: order.item_id,
+    item_name: displayName,
+    items: enrichedItems,
+    downloads,
+    amount: order.amount,
+    status: order.status,
+    product_type: order.product_type || "service",
+    progress_stage:
+      order.progress_stage || (isPaid ? "paid" : "waiting_payment"),
+    delivery_url: singleDownload,
+    download_url: singleDownload,
+    customer_name: order.customer_name,
+    customer_email: order.customer_email,
+    customer_phone: order.customer_phone,
+    created_at: order.created_at,
+    paid_at: order.paid_at,
+    updated_at: order.updated_at
+  };
 }
 
 function jsonResponse(data, status = 200) {
